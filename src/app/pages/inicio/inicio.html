@@ -1,13 +1,177 @@
-<section class="max-w-5xl space-y-4 rounded-lg border border-gray-200 bg-white p-6 sm:p-8">
-    <h1 class="titulo-pagina">Bienvenido a MaxiGo POS</h1>
+<section class="mx-auto max-w-7xl space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="titulo-pagina">Inicio</h1>
+            <p class="mt-1 text-sm text-gray-600">Bienvenido {{ auth.usuario()?.email }}</p>
+        </div>
 
-    <p class="text-gray-600">Selecciona un módulo en el menú para comenzar.</p>
+        <button class="boton" type="button" (click)="cargarInicio()"
+            [disabled]="cargandoReporte() || cargandoVentas() || cargandoStock()">
+            Actualizar
+        </button>
+    </div>
 
-    <button class="boton" type="button" (click)="probarApi()">
-        Probar petición protegida
-    </button>
+    @if (esAdmin()) {
+    <section class="space-y-3" aria-labelledby="resumenHoy">
+        <h2 class="text-lg font-semibold" id="resumenHoy">Resumen de hoy ({{ fechaHoy }})</h2>
 
-    @if (mensaje()) {
-        <p class="text-sm text-gray-700" aria-live="polite">{{ mensaje() }}</p>
+        @if (errorReporte()) {
+        <p class="mensaje" role="alert">{{ errorReporte() }}</p>
+        }
+
+        <div class="grid gap-3 sm:grid-cols-3">
+            <div class="rounded-lg border border-gray-200 bg-white p-4">
+                <p class="text-sm text-gray-600">Ventas realizadas</p>
+                <p class="mt-2 text-2xl font-bold tabular-nums">
+                    {{ reporteHoy()?.cantidadVentas ?? (cargandoReporte() ? 'Cargando...' : '—') }}
+                </p>
+            </div>
+
+            <div class="rounded-lg border border-orange-200 bg-orange-50 p-4">
+                <p class="text-sm font-medium text-orange-900">Ingresos de hoy</p>
+                <p class="mt-2 text-2xl font-bold tabular-nums text-orange-900">
+                    @if (reporteHoy(); as datos) {
+                    S/ {{ datos.totalVendido.toFixed(2) }}
+                    } @else {
+                    {{ cargandoReporte() ? 'Cargando...' : '—' }}
+                    }
+                </p>
+            </div>
+
+            <div class="rounded-lg border border-gray-200 bg-white p-4">
+                <p class="text-sm text-gray-600">Unidades vendidas</p>
+                <p class="mt-2 text-2xl font-bold tabular-nums">
+                    {{ reporteHoy()?.unidadesVendidas ?? (cargandoReporte() ? 'Cargando...' : '—') }}
+                </p>
+            </div>
+        </div>
+    </section>
     }
+
+    <!-- Accesos rápidos -->
+    <section class="space-y-3" aria-labelledby="accesosRapidos">
+        <h2 class="text-lg font-semibold" id="accesosRapidos">Accesos rápidos</h2>
+
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <a routerLink="/ventas"
+                class="rounded-lg border border-orange-200 bg-orange-50 p-4 text-orange-900 hover:bg-orange-100">
+                <p class="font-semibold">Registrar venta</p>
+            </a>
+
+            <a routerLink="/productos"
+                class="rounded-lg border border-gray-200 bg-white p-4 hover:border-orange-300 hover:bg-orange-50">
+                <p class="font-semibold">Consultar productos</p>
+            </a>
+
+            @if (esAdmin()) {
+            <a routerLink="/reportes"
+                class="rounded-lg border border-gray-200 bg-white p-4 hover:border-orange-300 hover:bg-orange-50">
+                <p class="font-semibold">Ver reportes</p>
+            </a>
+            }
+        </div>
+    </section>
+
+    <div class="grid items-start gap-5 xl:grid-cols-2">
+        <section class="min-w-0 space-y-3" aria-labelledby="tituloStockBajo">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-semibold" id="tituloStockBajo">Productos con stock bajo</h2>
+                    <p class="text-sm text-gray-600">Productos activos con 10 unidades o menos</p>
+                </div>
+                @if (!cargandoStock() && !errorStock()) {
+                <span class="rounded-md bg-orange-100 px-3 py-1 text-sm font-semibold text-orange-900">
+                    {{ totalStockBajo() }} en total
+                </span>
+                }
+            </div>
+
+            @if (cargandoStock()) {
+            <p class="text-sm text-gray-600">Cargando productos...</p>
+            }
+
+            @if (errorStock()) {
+            <p class="mensaje" role="alert">{{ errorStock() }}</p>
+            }
+
+            @if (!cargandoStock() && !errorStock()) {
+            <div class="tabla-contenedor" tabindex="0" role="region" aria-label="Productos con stock bajo">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (producto of productosStockBajo(); track producto.id) {
+                        <tr>
+                            <td>{{ producto.nombre }}</td>
+                            <td class="whitespace-nowrap font-semibold tabular-nums"
+                                [class]="producto.stock === 0 ? 'text-red-700' : 'text-orange-800'">
+                                {{ producto.stock === 0 ? 'Sin stock' : producto.stock }}
+                            </td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="2">No hay productos con stock bajo.</td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (totalStockBajo() > productosStockBajo().length) {
+            <p class="text-xs text-gray-600">Se muestran los primeros 10 productos con menor stock.</p>
+            }
+            }
+            <a routerLink="/productos" class="inline-block text-sm font-semibold text-orange-700 hover:underline">Ver
+                todos los productos</a>
+        </section>
+
+        <section class="min-w-0 space-y-3" aria-labelledby="tituloUltimasVentas">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-semibold" id="tituloUltimasVentas">Últimas ventas</h2>
+                    <p class="text-sm text-gray-600">Las 5 ventas vigentes más recientes</p>
+                </div>
+            </div>
+
+            @if (cargandoVentas()) {
+            <p class="text-sm text-gray-600">Cargando ventas...</p>
+            }
+
+            @if (errorVentas()) {
+            <p class="mensaje" role="alert">{{ errorVentas() }}</p>
+            }
+
+            @if (!cargandoVentas() && !errorVentas()) {
+            <div class="tabla-contenedor" tabindex="0" role="region" aria-label="Últimas ventas">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (venta of ventasRecientes(); track venta.idVenta) {
+                        <tr>
+                            <td>{{ venta.idVenta }}</td>
+                            <td class="whitespace-nowrap">{{ formatearFechaVenta(venta.fechaVenta) }}</td>
+                            <td class="whitespace-nowrap tabular-nums">S/ {{ venta.total.toFixed(2) }}</td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="3">Todavía no hay ventas registradas.</td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            }
+            <a routerLink="/ventas" class="inline-block text-sm font-semibold text-orange-700 hover:underline">Ver
+                historial de ventas</a>
+        </section>
+    </div>
 </section>

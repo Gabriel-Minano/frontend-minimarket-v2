@@ -56,6 +56,13 @@ export class ProductoService {
         return this.http.get<ApiResponse<Pagina<Producto>>>(`${API_URL}/productos`, { params });
     }
 
+     //Consultar productos activos con stock bajo
+    listarStockBajo(limite: number = 10) {
+        return this.http.get<ApiResponse<Pagina<Producto>>>(`${API_URL}/productos/stock-bajo`, {
+            params: { limite }
+        });
+    }
+
     //crear producto
     crearProducto(producto: ProductoRequest) {
         return this.http.post<ApiResponse<Producto>>(`${API_URL}/productos`, producto);
